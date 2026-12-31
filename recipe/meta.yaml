@@ -1,6 +1,6 @@
 {% set name = "pykep" %}
-{% set version = "3.1.0" %}
-{% set sha256 = "b5f92f9de8b7c9c6d293aa54eb5556d39af9dd05dfeddff8720f44f384a17f84" %}
+{% set version = "3.2.0" %}
+{% set sha256 = "15da5e6b1318e5913c0052b7bb838dcd646db2bb30c0912e7475c205b428051e" %}
 
 
 package:
@@ -13,7 +13,7 @@ source:
   sha256: {{ sha256 }}
 
 build:
-  number: 1
+  number: 0
 
 requirements:
   build:
@@ -28,7 +28,7 @@ requirements:
   host:
     - python
     - libboost-devel >=1.73
-    - pybind11 >=3,<3.1 
+    - pybind11 >=3,<3.1
     - pybind11-abi
     - heyoka =7.13.*
     - fmt >=10
