@@ -1,0 +1,130 @@
+diff --git a/src/ta/pontryagin_cartesian.cpp b/src/ta/pontryagin_cartesian.cpp
+index 9c7b73c..8ff22ed 100644
+--- a/src/ta/pontryagin_cartesian.cpp
++++ b/src/ta/pontryagin_cartesian.cpp
+@@ -8,8 +8,8 @@
+ // License, v. 2.0. If a copy of the MPL was not distributed with this
+ // file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ 
+-#include <map>
+ #include <mutex>
++#include <string>
+ #include <tuple>
+ #include <unordered_map>
+ #include <vector>
+@@ -68,7 +68,9 @@ pc_expression_factory(kep3::optimality_type optimality)
+     auto lv_norm = sqrt(lvx * lvx + lvy * lvy + lvz * lvz);
+     heyoka::expression rho{};
+     heyoka::expression H_full{};
+-    std::map<expression, expression> argmin_H_full{};
++    // NOTE: keyed on the variable names as std::map<expression, expression> does not compile with libc++ 22 (it
++    // replaces std::less<expression>, specialized by heyoka, with the transparent std::less<void>).
++    std::unordered_map<std::string, expression> argmin_H_full{};
+ 
+     if (optimality == kep3::optimality_type::MASS) {
+         // Hamiltonian (mass optimal with log barrier)
+@@ -81,10 +83,10 @@ pc_expression_factory(kep3::optimality_type optimality)
+         // We apply Pontryagin minimum principle (primer vector and u ^ * = 2eps / (rho + 2eps + sqrt(rho ^ 2 + 4 * eps
+         // ^ 2)))
+         argmin_H_full = {
+-            {ix, -lvx / lv_norm},
+-            {iy, -lvy / lv_norm},
+-            {iz, -lvz / lv_norm},
+-            {u, 2. * par[3] / (rho + 2. * par[3] + sqrt(rho * rho + 4. * par[3] * par[3]))},
++            {"ix", -lvx / lv_norm},
++            {"iy", -lvy / lv_norm},
++            {"iz", -lvz / lv_norm},
++            {"u", 2. * par[3] / (rho + 2. * par[3] + sqrt(rho * rho + 4. * par[3] * par[3]))},
+         };
+ 
+     } else if (optimality == kep3::optimality_type::TIME) {
+@@ -97,10 +99,10 @@ pc_expression_factory(kep3::optimality_type optimality)
+ 
+         // We apply Pontryagin minimum principle (primer vector and u ^ * = 1)
+         argmin_H_full = {
+-            {ix, -lvx / lv_norm},
+-            {iy, -lvy / lv_norm},
+-            {iz, -lvz / lv_norm},
+-            {u, heyoka::expression(1.)},
++            {"ix", -lvx / lv_norm},
++            {"iy", -lvy / lv_norm},
++            {"iz", -lvz / lv_norm},
++            {"u", heyoka::expression(1.)},
+         };
+     }
+ 
+@@ -128,7 +130,7 @@ pc_expression_factory(kep3::optimality_type optimality)
+     for (auto i = 0u; i < 14; ++i) {
+         sys.emplace_back(vars[i], rhs[i]);
+     }
+-    return {sys, H, rho, argmin_H_full[u], {argmin_H_full[ix], argmin_H_full[iy], argmin_H_full[iz]}, rhs};
++    return {sys, H, rho, argmin_H_full.at("u"), {argmin_H_full.at("ix"), argmin_H_full.at("iy"), argmin_H_full.at("iz")}, rhs};
+ }
+ 
+ std::vector<std::pair<expression, expression>> pc_dyn(kep3::optimality_type optimality)
+diff --git a/src/ta/pontryagin_equinoctial.cpp b/src/ta/pontryagin_equinoctial.cpp
+index 47a8a48..e67d799 100644
+--- a/src/ta/pontryagin_equinoctial.cpp
++++ b/src/ta/pontryagin_equinoctial.cpp
+@@ -9,9 +9,10 @@
+ // file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ 
+ #include <heyoka/kw.hpp>
+-#include <map>
+ #include <mutex>
++#include <string>
+ #include <tuple>
++#include <unordered_map>
+ #include <vector>
+ 
+ #include <heyoka/config.hpp>
+@@ -118,7 +119,9 @@ peq_expression_factory(kep3::optimality_type optimality)
+ 
+     expression rho{};
+     expression H_full{};
+-    std::map<expression, expression> argmin_H_full{};
++    // NOTE: keyed on the variable names as std::map<expression, expression> does not compile with libc++ 22 (it
++    // replaces std::less<expression>, specialized by heyoka, with the transparent std::less<void>).
++    std::unordered_map<std::string, expression> argmin_H_full{};
+ 
+     if (optimality == kep3::optimality_type::MASS) {
+         // Hamiltonian (mass optimal with log barrier)
+@@ -130,10 +133,10 @@ peq_expression_factory(kep3::optimality_type optimality)
+         // We apply Pontryagin minimum principle (primer vector and u ^ * = 2eps / (rho + 2eps + sqrt(rho ^ 2 + 4 * eps
+         // ^ 2)))
+         argmin_H_full = {
+-            {i_r, -BTlam[0] / BTlam_norm},
+-            {i_t, -BTlam[1] / BTlam_norm},
+-            {i_n, -BTlam[2] / BTlam_norm},
+-            {u, 2. * par[3] / (rho + 2. * par[3] + sqrt(rho * rho + 4. * par[3] * par[3]))},
++            {"ir", -BTlam[0] / BTlam_norm},
++            {"it", -BTlam[1] / BTlam_norm},
++            {"in", -BTlam[2] / BTlam_norm},
++            {"u", 2. * par[3] / (rho + 2. * par[3] + sqrt(rho * rho + 4. * par[3] * par[3]))},
+         };
+ 
+     } else if (optimality == kep3::optimality_type::TIME) {
+@@ -147,10 +150,10 @@ peq_expression_factory(kep3::optimality_type optimality)
+         // We apply Pontryagin minimum principle (primer vector and u ^ * = 2eps / (rho + 2eps + sqrt(rho ^ 2 + 4 * eps
+         // ^ 2)))
+         argmin_H_full = {
+-            {i_r, -BTlam[0] / BTlam_norm},
+-            {i_t, -BTlam[1] / BTlam_norm},
+-            {i_n, -BTlam[2] / BTlam_norm},
+-            {u, expression(1.)},
++            {"ir", -BTlam[0] / BTlam_norm},
++            {"it", -BTlam[1] / BTlam_norm},
++            {"in", -BTlam[2] / BTlam_norm},
++            {"u", expression(1.)},
+         };
+     }
+ 
+@@ -178,7 +181,7 @@ peq_expression_factory(kep3::optimality_type optimality)
+     for (auto i = 0u; i < 14; ++i) {
+         sys.emplace_back(vars[i], rhs[i]);
+     }
+-    return {sys, H, rho, argmin_H_full[u], {argmin_H_full[i_r], argmin_H_full[i_t], argmin_H_full[i_n]}, rhs};
++    return {sys, H, rho, argmin_H_full.at("u"), {argmin_H_full.at("ir"), argmin_H_full.at("it"), argmin_H_full.at("in")}, rhs};
+ }
+ 
+ std::vector<std::pair<expression, expression>> peq_dyn(kep3::optimality_type optimality)
