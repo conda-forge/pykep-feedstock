@@ -11,6 +11,8 @@ source:
   fn: {{ name }}-{{ version }}.tar.gz
   url: https://github.com/esa/pykep/archive/v{{ version }}.tar.gz
   sha256: {{ sha256 }}
+  patches:
+    - libcxx22-expression-map.patch
 
 build:
   number: 0
